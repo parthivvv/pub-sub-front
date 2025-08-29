@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pub Sub Go</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .header {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            align-items: center;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 1.125rem;
+            color: #64748b;
+            font-weight: 400;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .subscriber-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .panel {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            transition: box-shadow 0.2s ease;
+        }
+
+        .panel:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 12px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ef4444;
+            transition: background-color 0.3s ease;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+        }
+
+        .status-indicator.connected {
+            background: #10b981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #374151;
+            font-size: 0.875rem;
+        }
+
+        .input-group input, .input-group select, .input-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            background: #ffffff;
+        }
+
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            flex: 1;
+            min-width: 100px;
+            font-family: inherit;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #2563eb;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #dc2626;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            background: #d97706;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #4b5563;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .log-container, .events-container {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .events-container {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+        }
+
+        .log-entry, .event-entry {
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .event-entry {
+            border-bottom-color: #dcfce7;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #ffffff;
+            border-radius: 6px;
+            border: 1px solid #bbf7d0;
+        }
+
+        .log-entry:last-child, .event-entry:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .log-timestamp, .event-timestamp {
+            color: #64748b;
+            font-size: 11px;
+            white-space: nowrap;
+            min-width: 80px;
+        }
+
+        .event-timestamp {
+            color: #059669;
+            font-weight: 500;
+        }
+
+        .log-type-ws { color: #3b82f6; }
+        .log-type-http { color: #10b981; }
+        .log-type-error { color: #ef4444; }
+        .log-type-event { color: #8b5cf6; }
+
+        .event-content {
+            flex: 1;
+        }
+
+        .event-topic {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .event-id {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .event-payload {
+            background: #f1f5f9;
+            padding: 8px;
+            border-radius: 4px;
+            font-family: 'SF Mono', monospace;
+            font-size: 12px;
+            color: #374151;
+            white-space: pre-wrap;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #3b82f6;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .topics-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .topic-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin: 8px 0;
+            background: #f8fafc;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .topic-name {
+            font-weight: 500;
+            color: #0f172a;
+        }
+
+        .subscriber-count {
+            background: #3b82f6;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .connection-config {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .message-examples {
+            background: #f0f9ff;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border: 1px solid #bae6fd;
+        }
+
+        .example-title {
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #0c4a6e;
+            font-size: 0.875rem;
+        }
+
+        .section-divider {
+            height: 1px;
+            background: #e2e8f0;
+            margin: 20px 0;
+        }
+
+        .subscriber-panel {
+            background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+            border: 1px solid #bbf7d0;
+        }
+
+        .subscriber-panel .panel-title {
+            color: #047857;
+            border-bottom-color: #bbf7d0;
+        }
+
+        .event-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #10b981;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-right: 8px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #64748b;
+            padding: 40px 20px;
+            font-style: italic;
+        }
+
+        .clear-events-btn {
+            margin-left: auto;
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid, .subscriber-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                min-width: unset;
+            }
+
+            .container {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Pub Sub Go</h1>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-value" id="uptimeValue">0</div>
+                <div class="stat-label">Uptime (seconds)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="topicsValue">0</div>
+                <div class="stat-label">Topics</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="subscribersValue">0</div>
+                <div class="stat-label">Subscribers</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="messagesValue">0</div>
+                <div class="stat-label">Total Messages</div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- WebSocket Panel -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span class="status-indicator" id="wsStatus"></span>
+                    WebSocket Connection
+                </div>
+
+                <div class="connection-config">
+                    <div class="input-group">
+                        <label>Server URL:</label>
+                        <input type="text" id="wsUrl" value="wss://pub-sub-go-production.up.railway.app/ws">
+                    </div>
+                    <div class="input-group">
+                        <label>Client ID:</label>
+                        <input type="text" id="clientId" value="test-client-1">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-success" id="connectBtn" onclick="connectWebSocket()">Connect</button>
+                    <button class="btn btn-danger" id="disconnectBtn" onclick="disconnectWebSocket()" disabled>Disconnect</button>
+                    <button class="btn btn-warning" onclick="sendPing()">Ping</button>
+                </div>
+
+                <div class="message-examples">
+                    <div class="example-title">Quick Actions:</div>
+                    <div class="button-group">
+                        <button class="btn btn-secondary" onclick="quickSubscribe()">Subscribe to 'orders'</button>
+                        <button class="btn btn-secondary" onclick="quickPublish()">Publish Test Message</button>
+                        <button class="btn btn-secondary" onclick="quickUnsubscribe()">Unsubscribe</button>
+                    </div>
+                </div>
+
+                <!-- Subscribe Section -->
+                <div class="input-group">
+                    <label>Subscribe to Topic:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="subTopic" placeholder="Topic name" style="flex: 2;">
+                        <input type="number" id="lastN" placeholder="Last N" min="0" max="100" style="flex: 1;">
+                        <button class="btn btn-primary" onclick="subscribe()">Subscribe</button>
+                    </div>
+                </div>
+
+                <!-- Publish Section -->
+                <div class="input-group">
+                    <label>Publish Message:</label>
+                    <input type="text" id="pubTopic" placeholder="Topic name" style="margin-bottom: 8px;">
+                    <input type="text" id="messageId" placeholder="Message ID" style="margin-bottom: 8px;">
+                    <textarea id="messagePayload" placeholder="Message payload (JSON)" rows="3"></textarea>
+                    <button class="btn btn-primary" onclick="publishMessage()" style="margin-top: 8px;">Publish</button>
+                </div>
+
+                <!-- Unsubscribe Section -->
+                <div class="input-group">
+                    <label>Unsubscribe from Topic:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="unsubTopic" placeholder="Topic name">
+                        <button class="btn btn-warning" onclick="unsubscribe()">Unsubscribe</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REST API Panel -->
+            <div class="panel">
+                <div class="panel-title">REST API Management</div>
+
+                <div class="connection-config">
+                    <div class="input-group">
+                        <label>API Base URL:</label>
+                        <input type="text" id="apiUrl" value="https://pub-sub-go-production.up.railway.app">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="getHealth()">Health Check</button>
+                    <button class="btn btn-primary" onclick="getStats()">Get Stats</button>
+                    <button class="btn btn-primary" onclick="listTopics()">List Topics</button>
+                </div>
+
+                <!-- Topic Management -->
+                <div class="input-group">
+                    <label>Create Topic:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="createTopicName" placeholder="Topic name">
+                        <button class="btn btn-success" onclick="createTopic()">Create</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Delete Topic:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="deleteTopicName" placeholder="Topic name">
+                        <button class="btn btn-danger" onclick="deleteTopic()">Delete</button>
+                    </div>
+                </div>
+
+                <!-- Topics List -->
+                <div class="input-group">
+                    <label>Active Topics:</label>
+                    <div class="topics-list" id="topicsList">
+                        <div class="empty-state">
+                            Click "List Topics" to load
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subscriber Events and System Logs -->
+        <div class="subscriber-grid">
+            <!-- Subscriber Events Panel -->
+            <div class="panel subscriber-panel">
+                <div class="panel-title">
+                    Subscriber Events
+                    <button class="btn btn-secondary clear-events-btn" onclick="clearEvents()">Clear Events</button>
+                </div>
+                <div class="events-container" id="eventsContainer">
+                    <div class="empty-state">
+                        Connect and subscribe to a topic to see events here
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Logs Panel -->
+            <div class="panel">
+                <div class="panel-title">
+                    System Logs
+                    <button class="btn btn-secondary clear-events-btn" onclick="clearLogs()">Clear Logs</button>
+                </div>
+                <div class="log-container" id="logContainer">
+                    <div class="log-entry">
+                        <span class="log-timestamp">[Ready]</span>
+                        <span class="log-type-ws">WebSocket interface ready. Click Connect to start testing.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let requestCounter = 1;
+        let totalMessages = 0;
+        let subscribedTopics = new Set();
+
+        // WebSocket Functions
+        function connectWebSocket() {
+            const url = document.getElementById('wsUrl').value;
+            const clientId = document.getElementById('clientId').value;
+
+            if (!clientId.trim()) {
+                logMessage('error', 'Please enter a client ID');
+                return;
+            }
+
+            try {
+                ws = new WebSocket(url);
+
+                ws.onopen = function() {
+                    document.getElementById('wsStatus').classList.add('connected');
+                    document.getElementById('connectBtn').disabled = true;
+                    document.getElementById('disconnectBtn').disabled = false;
+                    logMessage('ws', 'WebSocket connected successfully');
+                };
+
+                ws.onmessage = function(event) {
+                    try {
+                        const message = JSON.parse(event.data);
+                        handleWebSocketMessage(message);
+                    } catch (e) {
+                        logMessage('error', 'Failed to parse WebSocket message: ' + event.data);
+                    }
+                };
+
+                ws.onclose = function() {
+                    document.getElementById('wsStatus').classList.remove('connected');
+                    document.getElementById('connectBtn').disabled = false;
+                    document.getElementById('disconnectBtn').disabled = true;
+                    subscribedTopics.clear();
+                    logMessage('ws', 'WebSocket connection closed');
+                };
+
+                ws.onerror = function(error) {
+                    logMessage('error', 'WebSocket error: ' + error);
+                };
+            } catch (e) {
+                logMessage('error', 'Failed to connect: ' + e.message);
+            }
+        }
+
+        function disconnectWebSocket() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function handleWebSocketMessage(message) {
+            switch (message.type) {
+                case 'ack':
+                    if (message.status === 'subscribed') {
+                        subscribedTopics.add(message.topic);
+                    } else if (message.status === 'unsubscribed') {
+                        subscribedTopics.delete(message.topic);
+                    }
+                    logMessage('ws', `ACK [${message.request_id}]: ${message.status} on topic "${message.topic}"`);
+                    break;
+                case 'event':
+                    totalMessages++;
+                    updateStats();
+                    // Log to system logs
+                    logMessage('event', `EVENT on "${message.topic}": ${message.message.id}`);
+                    // Add to subscriber events panel
+                    addSubscriberEvent(message);
+                    break;
+                case 'error':
+                    logMessage('error', `ERROR [${message.request_id}]: ${message.error.code} - ${message.error.message}`);
+                    break;
+                case 'pong':
+                    logMessage('ws', `PONG [${message.request_id}]`);
+                    break;
+                case 'info':
+                    logMessage('ws', `INFO on "${message.topic}": ${message.msg}`);
+                    break;
+                default:
+                    logMessage('ws', 'Unknown message: ' + JSON.stringify(message));
+            }
+        }
+
+        function addSubscriberEvent(message) {
+            const container = document.getElementById('eventsContainer');
+
+            // Remove empty state if present
+            if (container.querySelector('.empty-state')) {
+                container.innerHTML = '';
+            }
+
+            const timestamp = new Date().toLocaleTimeString();
+
+            const eventEntry = document.createElement('div');
+            eventEntry.className = 'event-entry';
+
+            const payloadStr = typeof message.message.payload === 'object'
+                ? JSON.stringify(message.message.payload, null, 2)
+                : message.message.payload;
+
+            eventEntry.innerHTML = `
+                <div class="event-timestamp">${timestamp}</div>
+                <div class="event-content">
+                    <div class="event-topic">
+                        <span class="event-badge">EVENT</span>
+                        ${message.topic}
+                    </div>
+                    <div class="event-id">Message ID: ${message.message.id}</div>
+                    <div class="event-payload">${payloadStr}</div>
+                </div>
+            `;
+
+            container.insertBefore(eventEntry, container.firstChild);
+
+            // Keep only last 50 events
+            const events = container.querySelectorAll('.event-entry');
+            if (events.length > 50) {
+                events[events.length - 1].remove();
+            }
+        }
+
+        function clearEvents() {
+            document.getElementById('eventsContainer').innerHTML = `
+                <div class="empty-state">
+                    Connect and subscribe to a topic to see events here
+                </div>
+            `;
+        }
+
+        function sendWebSocketMessage(message) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                logMessage('error', 'WebSocket not connected');
+                return;
+            }
+
+            message.request_id = `req-${requestCounter++}`;
+            ws.send(JSON.stringify(message));
+            logMessage('ws', `SENT: ${message.type} - ${JSON.stringify(message)}`);
+        }
+
+        function subscribe() {
+            const topic = document.getElementById('subTopic').value.trim();
+            const clientId = document.getElementById('clientId').value.trim();
+            const lastN = parseInt(document.getElementById('lastN').value) || 0;
+
+            if (!topic) {
+                logMessage('error', 'Please enter a topic name');
+                return;
+            }
+
+            sendWebSocketMessage({
+                type: 'subscribe',
+                topic: topic,
+                client_id: clientId,
+                last_n: lastN
+            });
+        }
+
+        function publishMessage() {
+            const topic = document.getElementById('pubTopic').value.trim();
+            const messageId = document.getElementById('messageId').value.trim();
+            const payload = document.getElementById('messagePayload').value.trim();
+
+            if (!topic || !messageId) {
+                logMessage('error', 'Please enter topic and message ID');
+                return;
+            }
+
+            let parsedPayload;
+            try {
+                parsedPayload = payload ? JSON.parse(payload) : {};
+            } catch (e) {
+                // If not valid JSON, treat as string
+                parsedPayload = payload;
+            }
+
+            sendWebSocketMessage({
+                type: 'publish',
+                topic: topic,
+                message: {
+                    id: messageId,
+                    payload: parsedPayload
+                }
+            });
+        }
+
+        function unsubscribe() {
+            const topic = document.getElementById('unsubTopic').value.trim();
+            const clientId = document.getElementById('clientId').value.trim();
+
+            if (!topic) {
+                logMessage('error', 'Please enter a topic name');
+                return;
+            }
+
+            sendWebSocketMessage({
+                type: 'unsubscribe',
+                topic: topic,
+                client_id: clientId
+            });
+        }
+
+        function sendPing() {
+            sendWebSocketMessage({
+                type: 'ping'
+            });
+        }
+
+        // Quick action functions
+        function quickSubscribe() {
+            document.getElementById('subTopic').value = 'orders';
+            document.getElementById('lastN').value = '5';
+            subscribe();
+        }
+
+        function quickPublish() {
+            document.getElementById('pubTopic').value = 'orders';
+            document.getElementById('messageId').value = `msg-${Date.now()}`;
+            document.getElementById('messagePayload').value = JSON.stringify({
+                order_id: `ORD-${Math.floor(Math.random() * 10000)}`,
+                amount: Math.floor(Math.random() * 1000),
+                currency: 'USD'
+            }, null, 2);
+            publishMessage();
+        }
+
+        function quickUnsubscribe() {
+            document.getElementById('unsubTopic').value = 'orders';
+            unsubscribe();
+        }
+
+        // REST API Functions
+        async function makeApiCall(endpoint, method = 'GET', body = null) {
+            const baseUrl = document.getElementById('apiUrl').value;
+            const url = `${baseUrl}${endpoint}`;
+
+            try {
+                const options = {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                };
+
+                if (body) {
+                    options.body = JSON.stringify(body);
+                }
+
+                const response = await fetch(url, options);
+                const data = await response.json();
+
+                if (response.ok) {
+                    logMessage('http', `${method} ${endpoint}: ${JSON.stringify(data)}`);
+                    return data;
+                } else {
+                    logMessage('error', `${method} ${endpoint}: ${response.status} - ${JSON.stringify(data)}`);
+                    return null;
+                }
+            } catch (error) {
+                logMessage('error', `${method} ${endpoint}: ${error.message}`);
+                return null;
+            }
+        }
+
+        async function getHealth() {
+            const data = await makeApiCall('/health');
+            if (data) {
+                document.getElementById('uptimeValue').textContent = data.uptime_sec;
+                document.getElementById('topicsValue').textContent = data.topics;
+                document.getElementById('subscribersValue').textContent = data.subscribers;
+            }
+        }
+
+        async function getStats() {
+            const data = await makeApiCall('/stats');
+            if (data) {
+                updateStatsDisplay(data);
+            }
+        }
+
+        async function listTopics() {
+            const data = await makeApiCall('/topics');
+            if (data && data.topics) {
+                updateTopicsList(data.topics);
+            }
+        }
+
+        async function createTopic() {
+            const name = document.getElementById('createTopicName').value.trim();
+            if (!name) {
+                logMessage('error', 'Please enter a topic name');
+                return;
+            }
+
+            await makeApiCall('/topics', 'POST', { name });
+            document.getElementById('createTopicName').value = '';
+            // Refresh topics list
+            setTimeout(listTopics, 500);
+        }
+
+        async function deleteTopic() {
+            const name = document.getElementById('deleteTopicName').value.trim();
+            if (!name) {
+                logMessage('error', 'Please enter a topic name');
+                return;
+            }
+
+            await makeApiCall(`/topics/${encodeURIComponent(name)}`, 'DELETE');
+            document.getElementById('deleteTopicName').value = '';
+            // Refresh topics list
+            setTimeout(listTopics, 500);
+        }
+
+        // UI Update Functions
+        function updateStatsDisplay(stats) {
+            let totalMsgs = 0;
+            for (const topic in stats.topics) {
+                totalMsgs += stats.topics[topic].messages;
+            }
+            document.getElementById('messagesValue').textContent = totalMsgs;
+        }
+
+        function updateTopicsList(topics) {
+            const container = document.getElementById('topicsList');
+
+            if (topics.length === 0) {
+                container.innerHTML = '<div class="empty-state">No topics found</div>';
+                return;
+            }
+
+            container.innerHTML = topics.map(topic => `
+                <div class="topic-item">
+                    <span class="topic-name">${topic.name}</span>
+                    <span class="subscriber-count">${topic.subscribers} subscribers</span>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            document.getElementById('messagesValue').textContent = totalMessages;
+        }
+
+        function logMessage(type, message) {
+            const container = document.getElementById('logContainer');
+            const timestamp = new Date().toLocaleTimeString();
+
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.innerHTML = `
+                <span class="log-timestamp">${timestamp}</span>
+                <span class="log-type-${type}">${message}</span>
+            `;
+
+            container.appendChild(logEntry);
+            container.scrollTop = container.scrollHeight;
+
+            // Keep only last 100 log entries
+            const logs = container.querySelectorAll('.log-entry');
+            if (logs.length > 100) {
+                logs[0].remove();
+            }
+        }
+
+        function clearLogs() {
+            document.getElementById('logContainer').innerHTML = `
+                <div class="log-entry">
+                    <span class="log-timestamp">${new Date().toLocaleTimeString()}</span>
+                    <span class="log-type-ws">Logs cleared</span>
+                </div>
+            `;
+        }
+
+        // Initialize the interface
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-refresh stats every 5 seconds
+            setInterval(() => {
+                getHealth();
+                listTopics();
+            }, 5000);
+
+            // Initial load
+            setTimeout(() => {
+                getHealth();
+                listTopics();
+            }, 1000);
+
+            logMessage('ws', 'Interface initialized. Ready to test your pub/sub system!');
+        });
+
+        // Generate unique client ID on load
+        document.getElementById('clientId').value = `test-client-${Math.floor(Math.random() * 10000)}`;
+    </script>
+</body>
+</html>
